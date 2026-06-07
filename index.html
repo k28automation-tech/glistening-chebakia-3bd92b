@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Swan Industries - Maintenance Todo System</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Main CSS -->
+  <link rel="stylesheet" href="style.css?v=4">
+</head>
+<body class="dark-theme">
+  <!-- App Container -->
+  <div class="app-container">
+    
+    <!-- Top Navigation Bar -->
+    <header class="app-header">
+      <div class="header-logo">
+        <img src="swan_logo.png" alt="Swan Industries Logo" style="height: 48px; border-radius: var(--radius-md); box-shadow: 0 0 10px rgba(99, 102, 241, 0.2);">
+        <div class="logo-text" style="margin-left: 0.5rem;">
+          <h1 style="font-size: 1.35rem; font-weight: 800;">Swan Industries</h1>
+          <span style="font-size: 0.7rem;">Maintenance Todo System</span>
+        </div>
+      </div>
+      
+      <div class="header-actions">
+        <!-- Role Switcher -->
+        <div class="role-selector-container">
+          <label for="role-select"><i data-lucide="users"></i> บทบาท:</label>
+          <select id="role-select" class="custom-select">
+            <option value="supervisor">หัวหน้างาน (Supervisor)</option>
+            <optgroup label="ทีมงาน (Team Members)">
+              <option value="member-1">สมศักดิ์ (ช่างไฟฟ้า)</option>
+              <option value="member-2">สมชาย (ช่างเครื่องกล)</option>
+              <option value="member-3">วิชัย (ช่างระบบปรับอากาศ)</option>
+              <option value="member-4">นภา (ช่างไอที)</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <!-- Theme Toggle -->
+        <button id="theme-toggle" class="icon-btn" title="เปลี่ยนธีม">
+          <i data-lucide="sun" class="sun-icon"></i>
+          <i data-lucide="moon" class="moon-icon"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="app-content">
+
+      <!-- ================= SUPERVISOR VIEW ================= -->
+      <section id="supervisor-view" class="view-section active">
+        <!-- Overview Stats Grid -->
+        <div class="stats-grid">
+          <div class="stat-card total">
+            <div class="stat-icon"><i data-lucide="clipboard-list"></i></div>
+            <div class="stat-info">
+              <h3>งานทั้งหมด</h3>
+              <p class="stat-value" id="stat-total">0</p>
+            </div>
+          </div>
+          <div class="stat-card todo">
+            <div class="stat-icon"><i data-lucide="clock"></i></div>
+            <div class="stat-info">
+              <h3>รอดำเนินการ</h3>
+              <p class="stat-value" id="stat-todo">0</p>
+            </div>
+          </div>
+          <div class="stat-card in-progress">
+            <div class="stat-icon"><i data-lucide="play-circle"></i></div>
+            <div class="stat-info">
+              <h3>กำลังทำ</h3>
+              <p class="stat-value" id="stat-inprogress">0</p>
+            </div>
+          </div>
+          <div class="stat-card completed">
+            <div class="stat-icon"><i data-lucide="check-circle2"></i></div>
+            <div class="stat-info">
+              <h3>เสร็จสิ้น</h3>
+              <p class="stat-value" id="stat-completed">0</p>
+            </div>
+          </div>
+          <div class="stat-card urgent-help" id="stat-urgent-card">
+            <div class="stat-icon"><i data-lucide="alert-triangle"></i></div>
+            <div class="stat-info">
+              <h3>ขอความช่วยเหลือ</h3>
+              <p class="stat-value" id="stat-urgent">0</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Workload & Analytics Section -->
+        <div class="dashboard-charts-row">
+          <div class="dashboard-card team-workload-card">
+            <div class="card-header">
+              <h2><i data-lucide="bar-chart-3"></i> ภาระงานของทีม (Team Workload)</h2>
+            </div>
+            <div class="card-content" id="team-workload-list">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <div class="dashboard-card urgent-alerts-card">
+            <div class="card-header">
+              <h2><i data-lucide="bell-ring"></i> งานที่แจ้งปัญหา / ต้องการความช่วยเหลือด่วน</h2>
+            </div>
+            <div class="card-content" id="urgent-alerts-list">
+              <!-- Rendered via JS -->
+              <div class="empty-state">
+                <i data-lucide="check-square"></i>
+                <p>ไม่มีงานต้องการความช่วยเหลือเร่งด่วนในขณะนี้</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filter & Actions Bar -->
+        <div class="control-bar">
+          <div class="filters-group">
+            <div class="search-box">
+              <i data-lucide="search"></i>
+              <input type="text" id="sup-search" placeholder="ค้นหางานซ่อม...">
+            </div>
+            <select id="filter-priority" class="custom-select filter-select">
+              <option value="all">ความสำคัญทั้งหมด</option>
+              <option value="urgent">🚨 ด่วนที่สุด</option>
+              <option value="high">🔴 สูง</option>
+              <option value="medium">🟡 ปานกลาง</option>
+              <option value="low">🟢 ต่ำ</option>
+            </select>
+            <select id="filter-type" class="custom-select filter-select">
+              <option value="all">ประเภททั้งหมด</option>
+              <option value="pm">Preventive Maintenance (PM)</option>
+              <option value="breakdown">Corrective/Breakdown</option>
+              <option value="improvement">Improvement</option>
+              <option value="general">General</option>
+            </select>
+            <select id="filter-assignee" class="custom-select filter-select">
+              <option value="all">ทุกคน</option>
+              <option value="member-1">สมศักดิ์ (ช่างไฟฟ้า)</option>
+              <option value="member-2">สมชาย (ช่างเครื่องกล)</option>
+              <option value="member-3">วิชัย (ช่างระบบปรับอากาศ)</option>
+              <option value="member-4">นภา (ช่างไอที)</option>
+            </select>
+          </div>
+          <div class="actions-group">
+            <button id="manage-team-btn" class="btn btn-secondary">
+              <i data-lucide="users-cog"></i> จัดการรายชื่อทีมงาน
+            </button>
+            <button id="export-csv-btn" class="btn btn-secondary">
+              <i data-lucide="download"></i> Export CSV
+            </button>
+            <button id="add-task-btn" class="btn btn-primary">
+              <i data-lucide="plus-circle"></i> มอบหมายงานใหม่
+            </button>
+          </div>
+        </div>
+
+        <!-- Master Task Table -->
+        <div class="dashboard-card list-card">
+          <div class="card-header">
+            <h2><i data-lucide="list-todo"></i> รายการงานบำรุงรักษาทั้งหมด</h2>
+            <span class="badge" id="filtered-count">0 งาน</span>
+          </div>
+          <div class="table-container">
+            <table class="task-table">
+              <thead>
+                <tr>
+                  <th>ชื่องาน</th>
+                  <th>ผู้รับผิดชอบ</th>
+                  <th>ประเภท</th>
+                  <th>ความสำคัญ</th>
+                  <th>วันที่สั่งงาน</th>
+                  <th>กำหนดส่ง (Deadline)</th>
+                  <th>สถานะ</th>
+                  <th>จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="sup-task-tbody">
+                <!-- Rendered via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ================= TEAM MEMBER VIEW (KANBAN) ================= -->
+      <section id="member-view" class="view-section">
+        <!-- Member Header Dashboard -->
+        <div class="member-header-dashboard">
+          <div class="member-profile">
+            <div class="member-avatar" id="active-member-avatar">ช</div>
+            <div class="member-name-details">
+              <h2 id="active-member-name">ช่างไฟ สมศักดิ์</h2>
+              <p id="active-member-title">ช่างบำรุงรักษาระดับปฏิบัติการ</p>
+            </div>
+          </div>
+          <div class="member-stats">
+            <div class="m-stat">
+              <span class="m-label">รอดำเนินการ</span>
+              <span class="m-val" id="m-todo-count">0</span>
+            </div>
+            <div class="m-stat text-progress">
+              <span class="m-label">กำลังทำ</span>
+              <span class="m-val" id="m-progress-count">0</span>
+            </div>
+            <div class="m-stat text-hold">
+              <span class="m-label">รออะไหล่</span>
+              <span class="m-val" id="m-hold-count">0</span>
+            </div>
+            <div class="m-stat text-completed">
+              <span class="m-label">เสร็จสิ้น</span>
+              <span class="m-val" id="m-done-count">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kanban Board -->
+        <div class="kanban-board">
+          
+          <!-- Column: To Do -->
+          <div class="kanban-column" data-status="todo">
+            <div class="column-header">
+              <div class="column-title">
+                <span class="col-dot dot-todo"></span>
+                <h3>รอดำเนินการ (To Do)</h3>
+              </div>
+              <span class="column-count" id="count-todo">0</span>
+            </div>
+            <div class="kanban-cards-container" id="cards-todo" ondragover="allowDrop(event)" ondrop="drop(event)">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <!-- Column: In Progress -->
+          <div class="kanban-column" data-status="inprogress">
+            <div class="column-header">
+              <div class="column-title">
+                <span class="col-dot dot-progress"></span>
+                <h3>กำลังทำ (In Progress)</h3>
+              </div>
+              <span class="column-count" id="count-inprogress">0</span>
+            </div>
+            <div class="kanban-cards-container" id="cards-inprogress" ondragover="allowDrop(event)" ondrop="drop(event)">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <!-- Column: On Hold / Waiting Parts -->
+          <div class="kanban-column" data-status="hold">
+            <div class="column-header">
+              <div class="column-title">
+                <span class="col-dot dot-hold"></span>
+                <h3>รออะไหล่/ระงับ (On Hold)</h3>
+              </div>
+              <span class="column-count" id="count-hold">0</span>
+            </div>
+            <div class="kanban-cards-container" id="cards-hold" ondragover="allowDrop(event)" ondrop="drop(event)">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <!-- Column: Completed -->
+          <div class="kanban-column" data-status="completed">
+            <div class="column-header">
+              <div class="column-title">
+                <span class="col-dot dot-completed"></span>
+                <h3>เสร็จสิ้น (Completed)</h3>
+              </div>
+              <span class="column-count" id="count-completed">0</span>
+            </div>
+            <div class="kanban-cards-container" id="cards-completed" ondragover="allowDrop(event)" ondrop="drop(event)">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+        </div>
+      </section>
+      
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer-text">
+      <p>&copy; 2026 Swan Industries (Thailand) Co., Ltd. Built with precision for modern maintenance teams.</p>
+    </footer>
+
+  </div>
+
+
+  <!-- ================= MODALS ================= -->
+
+  <!-- Modal: Add / Edit Task -->
+  <div class="modal" id="task-modal">
+    <div class="modal-content glassmorphism animate-fade-in">
+      <div class="modal-header">
+        <h2 id="modal-title">มอบหมายงานบำรุงรักษาใหม่</h2>
+        <button class="close-btn modal-close"><i data-lucide="x"></i></button>
+      </div>
+      <form id="task-form">
+        <input type="hidden" id="task-id">
+        
+        <div class="form-group">
+          <label for="task-name">ชื่องาน <span class="required">*</span></label>
+          <input type="text" id="task-name" placeholder="ระบุชื่องานซ่อมบำรุง เช่น ซ่อมปั๊มน้ำชั้น 3, ล้างฟิลเตอร์แอร์" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="task-assignee">ผู้รับผิดชอบ <span class="required">*</span></label>
+            <select id="task-assignee" class="custom-select" required>
+              <option value="">เลือกช่างผู้ปฏิบัติงาน...</option>
+              <option value="member-1">สมศักดิ์ (ช่างไฟฟ้า)</option>
+              <option value="member-2">สมชาย (ช่างเครื่องกล)</option>
+              <option value="member-3">วิชัย (ช่างระบบปรับอากาศ)</option>
+              <option value="member-4">นภา (ช่างไอที)</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label for="task-type">ประเภทงาน <span class="required">*</span></label>
+            <select id="task-type" class="custom-select" required>
+              <option value="pm">Preventive Maintenance (PM)</option>
+              <option value="breakdown">Corrective/Breakdown (งานเสียฉุกเฉิน)</option>
+              <option value="improvement">Improvement (งานปรับปรุง)</option>
+              <option value="general">General (ทั่วไป)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="task-priority">ระดับความเร่งด่วน <span class="required">*</span></label>
+            <select id="task-priority" class="custom-select" required>
+              <option value="low">🟢 ต่ำ (Low)</option>
+              <option value="medium" selected>🟡 ปานกลาง (Medium)</option>
+              <option value="high">🔴 สูง (High)</option>
+              <option value="urgent">🚨 ด่วนที่สุด (Urgent)</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label for="task-status">สถานะเริ่มต้น</label>
+            <select id="task-status" class="custom-select">
+              <option value="todo">รอดำเนินการ (To Do)</option>
+              <option value="inprogress">กำลังทำ (In Progress)</option>
+              <option value="hold">รออะไหล่/ระงับ (On Hold)</option>
+              <option value="completed">เสร็จสิ้น (Completed)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="task-date">วันที่สั่งงาน <span class="required">*</span></label>
+            <input type="date" id="task-date" required>
+          </div>
+          
+          <div class="form-group">
+            <label for="task-deadline">กำหนดส่ง (Deadline) <span class="required">*</span></label>
+            <input type="date" id="task-deadline" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="task-desc">รายละเอียดงาน</label>
+          <textarea id="task-desc" rows="4" placeholder="ระบุรายละเอียดขั้นตอนงานซ่อม อะไหล่ที่จำเป็น หรือตำแหน่งที่แน่นอน"></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary modal-close">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary" id="save-task-btn">บันทึกและสั่งงาน</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- Modal: View Details & Activity Log -->
+  <div class="modal" id="details-modal">
+    <div class="modal-content glassmorphism modal-lg animate-fade-in">
+      <div class="modal-header">
+        <span class="badge" id="det-type">PM</span>
+        <h2 id="det-title" style="margin: 0.5rem 0;">ชื่องานซ่อมบำรุง</h2>
+        <button class="close-btn modal-close"><i data-lucide="x"></i></button>
+      </div>
+      
+      <div class="details-body">
+        <div class="details-grid">
+          
+          <!-- Column 1: Info Cards -->
+          <div class="details-info-pane">
+            <div class="det-field">
+              <span class="det-label">ผู้ปฏิบัติงาน:</span>
+              <span class="det-val" id="det-assignee">ยังไม่ระบุ</span>
+            </div>
+            <div class="det-field">
+              <span class="det-label">ความสำคัญ:</span>
+              <span class="det-val" id="det-priority">ปานกลาง</span>
+            </div>
+            <div class="det-field">
+              <span class="det-label">สถานะปัจจุบัน:</span>
+              <span class="det-val" id="det-status">กำลังทำ</span>
+            </div>
+            <div class="det-field">
+              <span class="det-label">สั่งงานวันที่:</span>
+              <span class="det-val" id="det-date">-</span>
+            </div>
+            <div class="det-field">
+              <span class="det-label">กำหนดส่ง (Deadline):</span>
+              <span class="det-val" id="det-deadline">-</span>
+            </div>
+            
+            <hr class="divider">
+
+            <div class="det-desc-section">
+              <h4>รายละเอียดงาน:</h4>
+              <p id="det-desc" class="desc-box">ไม่มีรายละเอียดเพิ่มเติม</p>
+            </div>
+
+            <!-- Help Request Section (if active) -->
+            <div class="alert-box danger-alert" id="det-help-box" style="display: none;">
+              <h4><i data-lucide="alert-triangle"></i> ข้อมูลการขอความช่วยเหลือ:</h4>
+              <p id="det-help-reason"></p>
+            </div>
+          </div>
+
+          <!-- Column 2: Log / Progress Updates -->
+          <div class="details-log-pane">
+            <h3><i data-lucide="history"></i> บันทึกกิจกรรมย้อนหลัง (Activity Log)</h3>
+            
+            <!-- Add Note / Comment Section -->
+            <div class="add-note-box">
+              <textarea id="log-comment-input" rows="2" placeholder="เขียนหมายเหตุ, อัปเดตชิ้นส่วนอะไหล่ หรือบันทึกปัญหา..."></textarea>
+              <button id="add-comment-btn" class="btn btn-primary btn-sm">
+                <i data-lucide="message-square"></i> เพิ่มหมายเหตุ
+              </button>
+            </div>
+
+            <div class="activity-timeline" id="activity-timeline">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+        </div>
+      </div>
+      
+      <div class="modal-footer">
+        <!-- Supervisor/Member conditional buttons will be inserted or toggled by JS -->
+        <div class="modal-footer-buttons" id="det-modal-footer">
+          <!-- Rendered via JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Modal: Request Help -->
+  <div class="modal" id="help-modal">
+    <div class="modal-content glassmorphism animate-fade-in">
+      <div class="modal-header">
+        <h2>⚠️ แจ้งปัญหา / ขอความช่วยเหลือด่วน</h2>
+        <button class="close-btn modal-close"><i data-lucide="x"></i></button>
+      </div>
+      <form id="help-form">
+        <input type="hidden" id="help-task-id">
+        
+        <p class="modal-instruction-text">
+          การส่งคำขอความช่วยเหลือจะเปลี่ยนระดับความเร่งด่วนของงานนี้เป็น <strong>"ด่วนที่สุด (Urgent)"</strong> และแจ้งเตือนหัวหน้างานทันที
+        </p>
+
+        <div class="form-group">
+          <label for="help-reason">ระบุปัญหาหรือเหตุผลที่ต้องการความช่วยเหลือ <span class="required">*</span></label>
+          <textarea id="help-reason" rows="4" placeholder="เช่น เครื่องจักรขัดข้องรุนแรง ต้องใช้ผู้เชี่ยวชาญเพิ่ม, รอวิศวกรโรงงานตรวจสอบระบบบอร์ดไฟ, หรือติดปัญหาอะไหล่ไม่มีในคลัง" required></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary modal-close">ยกเลิก</button>
+          <button type="submit" class="btn btn-danger">
+            <i data-lucide="alert-circle"></i> ส่งคำขอความช่วยเหลือ
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Manage Team Members -->
+  <div class="modal" id="team-modal">
+    <div class="modal-content glassmorphism animate-fade-in" style="max-width: 650px;">
+      <div class="modal-header">
+        <h2>👥 จัดการรายชื่อทีมงาน</h2>
+        <button class="close-btn modal-close"><i data-lucide="x"></i></button>
+      </div>
+      <div style="padding: 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; max-height: 80vh; overflow-y: auto;">
+        
+        <!-- Add Member Form -->
+        <form id="add-member-form" style="display: flex; flex-direction: column; gap: 1rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border-color);">
+          <h3 style="font-size: 1rem; color: var(--primary);">➕ เพิ่มทีมงานใหม่</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="new-member-name">ชื่อ-นามสกุล/รหัสช่าง <span class="required">*</span></label>
+              <input type="text" id="new-member-name" placeholder="เช่น นายสมเกียรติ พึ่งบุญ" required>
+            </div>
+            <div class="form-group">
+              <label for="new-member-role">ตำแหน่ง/ความเชี่ยวชาญ <span class="required">*</span></label>
+              <input type="text" id="new-member-role" placeholder="เช่น ช่างซ่อมระบบไฮดรอลิกส์" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="new-member-avatar">สัญลักษณ์/อีโมจิ <span class="required">*</span></label>
+              <select id="new-member-avatar" class="custom-select" required>
+                <option value="🔧">🔧 ช่างซ่อมบำรุงทั่วไป (Wrench)</option>
+                <option value="⚡">⚡ ช่างไฟฟ้า (Lightning)</option>
+                <option value="⚙️">⚙️ ช่างเครื่องกล (Gear)</option>
+                <option value="❄️">❄️ ช่างแอร์/ทำความเย็น (Snowflake)</option>
+                <option value="💻">💻 ช่างไอที/เครือข่าย (Computer)</option>
+                <option value="🦺">🦺 ช่างความปลอดภัย/โฟร์แมน (Safety Vest)</option>
+                <option value="🔥">🔥 ช่างเชื่อม/งานร้อน (Fire)</option>
+                <option value="🚿">🚿 ช่างประปา/ระบบน้ำ (Shower)</option>
+                <option value="🏗️">🏗️ งานอาคาร/ก่อสร้าง (Crane)</option>
+              </select>
+            </div>
+            <div class="form-group" style="justify-content: flex-end; display: flex;">
+              <button type="submit" class="btn btn-primary" style="width: 100%; height: 40px; margin-top: 1.5rem;">
+                <i data-lucide="user-plus"></i> เพิ่มรายชื่อช่าง
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Current Members List -->
+        <div>
+          <h3 style="font-size: 1rem; margin-bottom: 0.75rem; color: var(--text-primary);">รายชื่อช่างปฏิบัติงานในระบบ</h3>
+          <div id="team-members-list-container" style="display: flex; flex-direction: column; gap: 0.75rem;">
+            <!-- Dynamic list -->
+          </div>
+        </div>
+        
+      </div>
+    </div>
+  </div>
+
+  <!-- Main JavaScript File -->
+  <script src="app.js?v=4"></script>
+</body>
+</html>
